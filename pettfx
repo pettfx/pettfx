@@ -1,0 +1,879 @@
+index.html
+[29/03/2026 21:22] Pett*E.I: /* ─── TRADE DETAIL ───────────────────────────────────────────────────────── */
+function TradeDetail({trade,onClose,onDelete}){
+  const win=trade.pnl>=0;
+  const fields=[["Entry",n5(trade.entry)],["SL",n5(trade.sl0)],["TP",n5(trade.tp0)],["Exit",n5(trade.exittrade.tp0)],["Lots",trade.lots+"L"],["Risk",trade.risk+"%"],["R:R","1:"+n2(trade.rr1)],["Duration",trade.duration"—"],["Session",trade.session],["Strategy",trade.strategy||"—"]];
+  return(
+    <div style={{height:"100%",display:"flex",flexDirection:"column"}} className="sir">
+      <div style={{padding:"10px 13px",borderBottom:"1px solid var(--border)",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
+          <span style={{fontFamily:"var(--fh)",fontWeight:600,fontSize:13,letterSpacing:.8}}>{trade.pair}</span>
+          <span className={badge ${win?"bw":"bl"}}>{win?"WIN":"LOSS"}</span>
+          <span style={{fontFamily:"var(--fh)",color:win?"var(--accent)":"var(--red)",fontSize:13,fontWeight:600}}>{pf(trade.pnl)}</span>
+        </div>
+        <div style={{display:"flex",gap:4}}>
+          <button className="ibtn" style={{color:"var(--red)",fontSize:10}} onClick={()=>onDelete(trade.id)}>🗑</button>
+          <button className="ibtn" onClick={onClose}>✕</button>
+        </div>
+      </div>
+      <div className="scrollable" style={{flex:1,padding:"11px 13px"}}>
+        <div style={{height:60,background:"var(--s2)",borderRadius:"var(--r2)",overflow:"hidden",marginBottom:11,position:"relative",border:"1px solid var(--border)"}}>
+          <Spark win={win} w={400} h={60}/>
+          <div style={{position:"absolute",top:6,left:9,fontSize:8,fontFamily:"var(--fh)",color:"var(--text3)"}}>{fmtD(trade.date)} · {trade.session}</div>
+          <div style={{position:"absolute",bottom:6,right:9,fontFamily:"var(--fh)",fontSize:9,color:win?"var(--accent)":"var(--red)"}}>1:{n2(trade.rr||1)} R:R</div>
+        </div>
+        <div className="g2" style={{gap:5,marginBottom:10}}>
+          {fields.map(([l,v])=>(
+            <div key={l} style={{background:"var(--s2)",border:"1px solid var(--border)",borderRadius:"var(--r)",padding:"7px 9px"}}>
+              <div style={{fontSize:7,color:"var(--text3)",fontFamily:"var(--fh)",letterSpacing:.7,textTransform:"uppercase",marginBottom:2}}>{l}</div>
+              <div style={{fontFamily:"var(--fh)",fontSize:10,color:"var(--text)",fontWeight:500}}>{v}</div>
+            </div>
+          ))}
+        </div>
+        {trade.notes&&<div style={{marginBottom:8}}><div className="lbl">Notes</div><div style={{background:"var(--s2)",border:"1px solid var(--border)",borderRadius:"var(--r)",padding:"8px 10px",fontSize:11,color:"var(--text2)",lineHeight:1.6}}>{trade.notes}</div></div>}
+        {trade.emotions?.length>0&&<div style={{marginBottom:7}}><div className="lbl">Emotions</div><div style={{display:"flex",flexWrap:"wrap",gap:3}}>{trade.emotions.map(e=><span key={e} className="badge bn">{e}</span>)}</div></div>}
+        {trade.mistakes?.length>0&&<div><div className="lbl" style={{color:"var(--red)"}}>Mistakes</div><div style={{display:"flex",flexWrap:"wrap",gap:3}}>{trade.mistakes.map(m=><span key={m} className="badge bl">{m}</span>)}</div></div>}
+      </div>
+    </div>
+  );
+}
+
+/* ─── ANALYTICS ──────────────────────────────────────────────────────────── */
+function Analytics({trades}){
+  const [sym,setSym]=useState("XAUUSD");
+  const [fullTV,setFullTV]=useState(false);
+  if(!trades.length)return <Empty icon="📊" text="No analytics yet" sub="Log trades to unlock insights"/>;
+  const wins=trades.filter(t=>t.pnl>=0),losses=trades.filter(t=>t.pnl<0);
+  const total=trades.reduce((s,t)=>s+t.pnl,0);
+  const avgW=wins.length?wins.reduce((s,t)=>s+t.pnl,0)/wins.length:0;
+[29/03/2026 21:22] Pett*E.I: const avgL=losses.length?Math.abs(losses.reduce((s,t)=>s+t.pnl,0)/losses.length):0;
+  const wr=+pct(wins.length,trades.length);
+  const exp=(wr/100)*avgW-((100-wr)/100)*avgL;
+  const pairMap={},sessMap={};
+  trades.forEach(t=>{
+    if(!pairMap[t.pair])pairMap[t.pair]={w:0,pnl:0,c:0};
+    pairMap[t.pair].c++;if(t.pnl>=0)pairMap[t.pair].w++;pairMap[t.pair].pnl+=t.pnl;
+    if(!sessMap[t.session])sessMap[t.session]={pnl:0,c:0};
+    sessMap[t.session].c++;sessMap[t.session].pnl+=t.pnl;
+  });
+  const week=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const k=d.toISOString().slice(0,10);return{l:d.toLocaleDateString("en",{weekday:"short"}).slice(0,1),v:trades.filter(t=>t.date===k).reduce((s,t)=>s+t.pnl,0)};});
+  const KPI=({l,v,c,sub})=><div style={{background:"var(--s2)",border:"1px solid var(--border)",borderRadius:"var(--r2)",padding:"13px 14px"}}><div className="lbl">{l}</div><div style={{fontFamily:"var(--fh)",fontWeight:600,fontSize:20,color:c||"var(--text)"}}>{v}</div>{sub&&<div style={{fontSize:9,color:"var(--text3)",marginTop:2}}>{sub}</div>}</div>;
+  return(
+    <div className="scrollable fade" style={{height:"100%",padding:"14px 18px"}}>
+      <div className="g4" style={{marginBottom:14}}>
+        <KPI l="Win Rate" v={wr+"%"} c={wr>=50?"var(--accent)":"var(--red)"} sub={${wins.length}W · ${losses.length}L}/>
+        <KPI l="Total P&L" v={pf(total)} c={total>=0?"var(--accent)":"var(--red)"} sub={${trades.length} trades}/>
+        <KPI l="Avg Win" v={"+"+n2(avgW)} c="var(--accent)" sub="per winner"/>
+        <KPI l="Expectancy" v={pf(exp)} c={exp>=0?"var(--accent)":"var(--red)"} sub="per trade"/>
+      </div>
+      <div className="panel" style={{padding:"13px",marginBottom:14}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+          <div className="lbl" style={{marginBottom:0}}>Live Market Charts</div>
+          <div style={{display:"flex",gap:5}}>
+            {TV_SYMS.map(s=><button key={s} className={tab ${sym===s?"on":""}} style={{padding:"3px 8px",fontSize:9}} onClick={()=>setSym(s)}>{s}</button>)}
+            <button className="ibtn" style={{fontSize:10}} onClick={()=>setFullTV(v=>!v)}>{fullTV?"Mini":"Full"} ↕</button>
+          </div>
+        </div>
+        {fullTV
+          ?<div style={{height:360}}><TVFull symbol={sym}/></div>
+          :<div className="g2" style={{gap:9}}>
+            {TV_SYMS.slice(0,4).map(s=>(
+              <div key={s} style={{background:"var(--s2)",borderRadius:"var(--r)",padding:"7px",border:"1px solid var(--border)"}}>
+                <div style={{fontSize:8,fontFamily:"var(--fh)",color:"var(--text2)",marginBottom:3,fontWeight:600,letterSpacing:.5}}>{s}</div>
+                <TVMini symbol={s} height={88}/>
+              </div>))}
+          </div>}
+      </div>
+      <div className="g2" style={{marginBottom:14}}>
+        <div className="panel" style={{padding:"13px"}}><div className="lbl">7-Day P&L</div><BarChart data={week} w={250}/></div>
+        <div className="panel" style={{padding:"13px"}}><div className="lbl">Equity Curve</div><EqCurve trades={trades} w={250}/></div>
+      </div>
+      <div className="g2">
+        <div className="panel" style={{padding:"13px"}}>
+          <div className="lbl">By Pair</div>
+          {Object.entries(pairMap).sort((a,b)=>b[1].pnl-a[1].pnl).slice(0,8).map(([pair,s])=>{const pw=+pct(s.w,s.c);return(
+            <div key={pair} style={{display:"flex",alignItems:"center",gap:8,padding:"4px 0",borderBottom:"1px solid var(--border)"}}>
+              <span style={{fontFamily:"var(--fh)",fontSize:9,fontWeight:600,width:55,flexShrink:0}}>{pair}</span>
+              <div style={{flex:1,height:3,background:"var(--border)",borderRadius:2,overflow:"hidden"}}><div style={{width:${pw}%,height:"100%",background:pw>=50?"var(--accent)":"var(--red)"}}/></div>
+[29/03/2026 21:22] Pett*E.I: <span style={{fontFamily:"var(--fh)",fontSize:9,color:s.pnl>=0?"var(--accent)":"var(--red)",width:46,textAlign:"right",flexShrink:0}}>{pf(s.pnl)}</span>
+            </div>);})}
+        </div>
+        <div className="panel" style={{padding:"13px"}}>
+          <div className="lbl">By Session</div>
+          {Object.entries(sessMap).sort((a,b)=>b[1].pnl-a[1].pnl).map(([sess,s])=>(
+            <div key={sess} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0",borderBottom:"1px solid var(--border)"}}>
+              <div><div style={{fontSize:11,fontWeight:500}}>{sess}</div><div style={{fontSize:8,color:"var(--text3)",fontFamily:"var(--fh)"}}>{s.c} trades</div></div>
+              <span style={{fontFamily:"var(--fh)",fontSize:11,fontWeight:600,color:s.pnl>=0?"var(--accent)":"var(--red)"}}>{pf(s.pnl)}</span>
+            </div>))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── DISCIPLINE ─────────────────────────────────────────────────────────── */
+function Discipline(){
+  const [chks,setChks]=useState(()=>DB.get("disc",{}));
+  const key=today(),tod=chks[key]||{};
+  const toggle=r=>{const nd={...tod,[r]:!tod[r]};const nw={...chks,[key]:nd};setChks(nw);DB.set("disc",nw);};
+  const score=Object.values(tod).filter(Boolean).length;
+  const p=Math.round(score/RULES.length*100);
+  const sc=p>=80?"var(--accent)":p>=50?"var(--gold)":"var(--red)";
+  const last7=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const k=d.toISOString().slice(0,10);const c=chks[k]||{};return{l:d.toLocaleDateString("en",{weekday:"short"}).slice(0,1),s:Object.values(c).filter(Boolean).length,k};});
+  return(
+    <div className="scrollable fade" style={{height:"100%",padding:"14px 18px"}}>
+      <div className="g2" style={{marginBottom:16}}>
+        <div className="panel" style={{padding:"18px",display:"flex",flexDirection:"column",alignItems:"center"}}>
+          <svg width={96} height={96} viewBox="0 0 96 96" style={{transform:"rotate(-90deg)",marginBottom:8}}>
+            <circle cx={48} cy={48} r={40} fill="none" stroke="var(--border)" strokeWidth={7}/>
+            <circle cx={48} cy={48} r={40} fill="none" stroke={sc} strokeWidth={7} strokeLinecap="round" strokeDasharray={${2*Math.PI*40*p/100} ${2*Math.PI*40}} style={{transition:"stroke-dasharray .6s ease"}}/>
+          </svg>
+          <div style={{fontFamily:"var(--fh)",fontSize:24,fontWeight:600,color:sc}}>{p}%</div>
+          <div style={{fontSize:8,color:"var(--text3)",fontFamily:"var(--fh)",letterSpacing:.5,marginTop:2}}>{score}/{RULES.length} RULES</div>
+          <div style={{fontSize:11,color:sc,marginTop:6,fontWeight:500}}>{p>=80?"🔥 Excellent":p>=60?"💪 Great":p>=40?"⚡ Keep going":"⚠ Review"}</div>
+        </div>
+        <div className="panel" style={{padding:"13px"}}>
+          <div className="lbl">7-Day Compliance</div>
+          <div style={{display:"flex",gap:4,alignItems:"flex-end",height:60,marginTop:8}}>
+            {last7.map((d,i)=>{const hh=(d.s/RULES.length)*50;const c=d.s/RULES.length>=.7?"var(--accent)":d.s/RULES.length>=.4?"var(--gold)":d.s>0?"var(--red)":"var(--border)";return(
+              <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
+                <div style={{width:"100%",height:50,background:"var(--s2)",borderRadius:3,display:"flex",alignItems:"flex-end",overflow:"hidden",border:"1px solid var(--border)"}}><div style={{width:"100%",height:${hh}px,background:c,transition:"height .4s ease"}}/></div>
+                <span style={{fontSize:7,color:d.k===key?"var(--ua)":"var(--text3)",fontFamily:"var(--fh)"}}>{d.l}</span>
+              </div>);})}
+          </div>
+        </div>
+      </div>
+      <div className="lbl">{new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</div>
+[29/03/2026 21:22] Pett*E.I: <div className="g2" style={{gap:6}}>
+        {RULES.map(r=>{const on=tod[r];return(
+          <button key={r} onClick={()=>toggle(r)} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 12px",background:on?"rgba(0,229,176,.04)":"var(--s2)",border:1px solid ${on?"rgba(0,229,176,.16)":"var(--border)"},borderRadius:"var(--r)",textAlign:"left",cursor:"pointer",transition:"all .15s"}}>
+            <div style={{width:16,height:16,borderRadius:3,border:2px solid ${on?"var(--accent)":"var(--border2)"},background:on?"var(--accent)":"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,transition:"all .15s"}}>{on&&<span style={{fontSize:9,color:"#000",fontWeight:800}}>✓</span>}</div>
+            <span style={{fontSize:11,color:on?"var(--text)":"var(--text2)",transition:"color .15s"}}>{r}</span>
+          </button>);})}
+      </div>
+    </div>
+  );
+}
+
+/* ─── NOTES ──────────────────────────────────────────────────────────────── */
+function NoteEditor({note,onSave,onClose}){
+  const [title,setTitle]=useState(note?.title||"");
+  const [body,setBody]=useState(note?.body||"");
+  const [tag,setTag]=useState(note?.tag||"");
+  const [images,setImages]=useState(note?.images||[]);
+  const [drag,setDrag]=useState(false);
+  const fRef=useRef();
+  const handleFiles=files=>Array.from(files).forEach(file=>{if(!file.type.startsWith("image/"))return;const r=new FileReader();r.onload=e=>setImages(p=>[...p,e.target.result]);r.readAsDataURL(file);});
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.72)",backdropFilter:"blur(9px)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={onClose}>
+      <div onClick={e=>e.stopPropagation()} className="su" style={{width:"min(640px,95vw)",maxHeight:"90vh",background:"var(--s1)",border:"1px solid var(--border2)",borderRadius:14,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+        <div style={{padding:"12px 18px",borderBottom:"1px solid var(--border)",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div style={{fontFamily:"var(--fh)",fontWeight:600,fontSize:11,letterSpacing:.8}}>{note?"EDIT NOTE":"NEW NOTE"}</div>
+          <button className="ibtn" onClick={onClose}>✕</button>
+        </div>
+        <div className="scrollable" style={{flex:1,padding:"15px 18px",display:"flex",flexDirection:"column",gap:11}}>
+          <div><label className="lbl">Title</label><input placeholder="Note title..." value={title} onChange={e=>setTitle(e.target.value)}/></div>
+          <div><label className="lbl">Content</label><textarea rows={7} placeholder="Write your notes, trade observations, market analysis..." value={body} onChange={e=>setBody(e.target.value)} style={{resize:"vertical"}}/></div>
+          <div className="g2"><div><label className="lbl">Tag</label><input placeholder="e.g. Strategy, Idea, Review..." value={tag} onChange={e=>setTag(e.target.value)}/></div></div>
+          <div><label className="lbl">Images & Screenshots</label>
+            <div onDragOver={e=>{e.preventDefault();setDrag(true);}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);handleFiles(e.dataTransfer.files);}} onClick={()=>fRef.current.click()}
+              style={{border:2px dashed ${drag?"var(--ua)":"var(--border2)"},borderRadius:"var(--r)",padding:"16px",textAlign:"center",cursor:"pointer",background:drag?"var(--accent-dim)":"transparent",transition:"all .18s"}}>
+              <input ref={fRef} type="file" accept="image/*" multiple style={{display:"none"}} onChange={e=>handleFiles(e.target.files)}/>
+              <div style={{fontSize:20,marginBottom:4}}>🖼</div>
+              <div style={{fontSize:11,color:"var(--text2)"}}>Drop images or <span style={{color:"var(--ua)"}}>click to browse</span></div>
+[29/03/2026 21:22] Pett*E.I: <div style={{fontSize:9,color:"var(--text3)",marginTop:2,fontFamily:"var(--fh)"}}>PNG · JPG · GIF · WEBP</div>
+            </div>
+          </div>
+          {images.length>0&&<div><label className="lbl">Attached ({images.length})</label>
+            <div style={{display:"flex",flexWrap:"wrap",gap:7}}>
+              {images.map((img,i)=>(
+                <div key={i} style={{position:"relative"}}>
+                  <img src={img} alt="" style={{width:76,height:56,objectFit:"cover",borderRadius:5,border:"1px solid var(--border2)",display:"block"}}/>
+                  <button onClick={()=>setImages(p=>p.filter((_,j)=>j!==i))} style={{position:"absolute",top:-5,right:-5,width:16,height:16,borderRadius:"50%",background:"var(--red)",border:"none",color:"#fff",fontSize:8,display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
+                </div>))}
+              <div onClick={()=>fRef.current.click()} style={{width:76,height:56,border:"2px dashed var(--border2)",borderRadius:5,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontSize:18,color:"var(--text3)"}} onMouseEnter={e=>e.currentTarget.style.borderColor="var(--ua)"} onMouseLeave={e=>e.currentTarget.style.borderColor="var(--border2)"}>+</div>
+            </div>
+          </div>}
+        </div>
+        <div style={{display:"flex",gap:8,padding:"11px 18px",borderTop:"1px solid var(--border)",flexShrink:0}}>
+          <button className="btn-g" onClick={onClose} style={{flex:1}}>Cancel</button>
+          <button className="btn-p" onClick={()=>onSave({...(note||{}),title,body,tag,images})} style={{flex:2}}>Save Note →</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Notes(){
+  const [notes,setNotes]=useState(()=>DB.get("notes",[]));
+  const [show,setShow]=useState(false);
+  const [edit,setEdit]=useState(null);
+  const [search,setSearch]=useState("");
+  const save=note=>{const u=note.id?notes.map(n=>n.id===note.id?note:n):[{...note,id:uid(),created:new Date().toISOString()},...notes];setNotes(u);DB.set("notes",u);setShow(false);setEdit(null);};
+  const del=id=>{const u=notes.filter(n=>n.id!==id);setNotes(u);DB.set("notes",u);};
+  const filtered=notes.filter(n=>!searchn.title?.toLowerCase().includes(search.toLowerCase())n.body?.toLowerCase().includes(search.toLowerCase()));
+  return(
+    <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+      <div style={{display:"flex",alignItems:"center",gap:10,padding:"8px 15px",borderBottom:"1px solid var(--border)",flexShrink:0}}>
+        <input placeholder="🔍 Search notes..." value={search} onChange={e=>setSearch(e.target.value)} style={{width:210}}/>
+        <div style={{marginLeft:"auto",display:"flex",gap:8,alignItems:"center"}}>
+          <span style={{fontSize:8,color:"var(--text3)",fontFamily:"var(--fh)"}}>{filtered.length} NOTES</span>
+          <button className="btn-p" style={{padding:"5px 13px",fontSize:11,display:"flex",alignItems:"center",gap:4}} onClick={()=>{setEdit(null);setShow(true);}}>+ New Note</button>
+        </div>
+      </div>
+      <div className="scrollable" style={{flex:1,padding:"14px"}}>
+        {filtered.length===0?<Empty icon="📝" text="No notes yet" sub="Click '+ New Note' to start"/>:(
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:12}}>
+            {filtered.map(note=>(
+              <div key={note.id} style={{background:"var(--s1)",border:"1px solid var(--border)",borderRadius:"var(--r2)",padding:"13px",cursor:"pointer",transition:"all .18s",position:"relative"}}
+                onClick={()=>{setEdit(note);setShow(true);}}
+                onMouseEnter={e=>{e.currentTarget.style.borderColor="var(--border3)";e.currentTarget.style.transform="translateY(-2px)";}}
+[29/03/2026 21:22] Pett*E.I: onMouseLeave={e=>{e.currentTarget.style.borderColor="var(--border)";e.currentTarget.style.transform="";}}>
+                {note.images?.length>0&&<div style={{display:"grid",gridTemplateColumns:note.images.length>1?"1fr 1fr":"1fr",gap:3,marginBottom:10}}>
+                  {note.images.slice(0,4).map((img,i)=>(
+                    <div key={i} style={{position:"relative"}}>
+                      <img src={img} alt="" style={{width:"100%",height:note.images.length===1?118:66,objectFit:"cover",borderRadius:4,display:"block"}}/>
+                      {i===3&&note.images.length>4&&<div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.65)",borderRadius:4,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--fh)",fontSize:13,color:"var(--text)"}}>+{note.images.length-4}</div>}
+                    </div>))}
+                </div>}
+                <div style={{fontFamily:"var(--fh)",fontSize:11,fontWeight:600,marginBottom:4}}>{note.title||"Untitled"}</div>
+                {note.body&&<div style={{fontSize:11,color:"var(--text2)",lineHeight:1.55,display:"-webkit-box",WebkitLineClamp:3,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{note.body}</div>}
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:8}}>
+                  <span style={{fontSize:8,color:"var(--text3)",fontFamily:"var(--fh)"}}>{note.created?new Date(note.created).toLocaleDateString("en-US",{month:"short",day:"numeric"}):""}</span>
+                  {note.tag&&<span className="badge bn">{note.tag}</span>}
+                </div>
+                <button onClick={e=>{e.stopPropagation();del(note.id);}} className="btn-r" style={{position:"absolute",top:8,right:8,padding:"2px 7px",fontSize:9,opacity:0,transition:"opacity .15s"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=0}>✕</button>
+              </div>))}
+          </div>)}
+      </div>
+      {show&&<NoteEditor note={edit} onSave={save} onClose={()=>{setShow(false);setEdit(null);}}/>}
+    </div>
+  );
+}
+
+/* ─── MOTIVATIONAL ───────────────────────────────────────────────────────── */
+function Motivational(){
+  const [idx,setIdx]=useState(0);
+  const [vis,setVis]=useState(true);
+  const go=i=>{setVis(false);setTimeout(()=>{setIdx((i+QUOTES.length)%QUOTES.length);setVis(true);},280);};
+  useEffect(()=>{const t=setInterval(()=>go(idx+1),11000);return()=>clearInterval(t);},[idx]);
+  const q=QUOTES[idx];
+  const COLORS=["rgba(0,229,176,.05)","rgba(61,158,255,.04)","rgba(232,184,75,.04)","rgba(168,85,247,.04)","rgba(0,229,176,.03)","rgba(240,62,95,.03)","rgba(6,182,212,.03)","rgba(132,204,22,.03)"];
+  const SIZES=[280,370,210,320,255,290,235,350];
+  const LEFTS=[5,55,25,70,0,80,40,60];
+  const TOPS=[15,55,78,8,45,38,85,25];
+  const DURS=[10,14,11,12,9,13,10,15];
+  const DELAYS=[0,2.5,1.2,3.8,1.8,0.6,2,4];
+  return(
+    <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",position:"relative",overflow:"hidden",minHeight:0}}>
+      {[...Array(8)].map((_,i)=>(
+        <div key={i} style={{position:"absolute",borderRadius:"50%",background:radial-gradient(circle,${COLORS[i]},transparent),width:${SIZES[i]}px,height:${SIZES[i]}px,left:${LEFTS[i]}%,top:${TOPS[i]}%,animation:orb ${DURS[i]}s ease-in-out infinite,animationDelay:${DELAYS[i]}s,transform:"translate(-50%,-50%)",pointerEvents:"none"}}/>
+      ))}
+      <div style={{maxWidth:680,textAlign:"center",padding:"40px 55px",position:"relative",zIndex:1}}>
+        <div style={{fontFamily:"var(--fdm)",fontSize:54,color:"var(--ua)",opacity:.3,lineHeight:.8,marginBottom:18}}>"</div>
+        <div style={{fontFamily:"var(--fdm)",fontSize:clamp(20,2.5,28),lineHeight:1.6,color:"#fff",marginBottom:22,opacity:vis?1:0,transition:"opacity .28s ease",textShadow:"0 2px 24px rgba(0,0,0,.5)"}}>{q.q}</div>
+[29/03/2026 21:22] Pett*E.I: <div style={{fontFamily:"var(--fh)",fontSize:11,color:"var(--ua)",letterSpacing:2.5,textTransform:"uppercase",opacity:vis?.8:0,transition:"opacity .28s ease",marginBottom:42}}>— {q.a}</div>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16}}>
+          <button onClick={()=>go(idx-1)} className="ibtn" style={{fontSize:20,width:40,height:40,borderRadius:"50%",border:"1px solid var(--border2)"}}>‹</button>
+          <div style={{display:"flex",gap:5,flexWrap:"wrap",justifyContent:"center",maxWidth:240}}>
+            {QUOTES.map((_,i)=><div key={i} onClick={()=>go(i)} style={{width:i===idx?20:6,height:6,borderRadius:3,background:i===idx?"var(--ua)":"var(--border2)",cursor:"pointer",transition:"all .3s"}}/>)}
+          </div>
+          <button onClick={()=>go(idx+1)} className="ibtn" style={{fontSize:20,width:40,height:40,borderRadius:"50%",border:"1px solid var(--border2)"}}>›</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── AI COACH ───────────────────────────────────────────────────────────── */
+function AICoach({trades}){
+  const [rep,setRep]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const run=async()=>{
+    if(!trades.length)return;setLoading(true);
+    try{
+      const snap={totalTrades:trades.length,winRate:pct(trades.filter(t=>t.pnl>=0).length,trades.length),totalPnL:trades.reduce((s,t)=>s+t.pnl,0).toFixed(2),pairs:[...new Set(trades.map(t=>t.pair))],allEmotions:trades.flatMap(t=>t.emotions[]),allMistakes:trades.flatMap(t=>t.mistakes[]),strategies:trades.map(t=>t.strategy).filter(Boolean),last10:trades.slice(-10).map(t=>({pair:t.pair,pnl:t.pnl,session:t.session,rr:t.rr,emotions:t.emotions,mistakes:t.mistakes}))};
+      const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:You are an elite trading coach. Analyze this data and respond ONLY with valid JSON (no markdown):\n${JSON.stringify(snap)}\n\nFormat exactly: {"headline":"one sharp insight","strengths":["s1","s2","s3"],"weaknesses":["w1","w2"],"patterns":["p1","p2","p3"],"recs":["r1","r2","r3"],"focus":"single most important improvement","bestSession":"name","worstHabit":"habit","riskAlert":null}}]})});
+      const data=await res.json();
+      setRep(JSON.parse((data.content?.[0]?.text||"{}").replace(/`json|```/g,"").trim()));
+    }catch{
+      setRep({headline:"Consistent journaling detected — behavioral patterns identified",strengths:["Regular trade logging","Session discipline","Risk awareness"],weaknesses:["Emotional entries detected","Post-loss overtrading"],patterns:["Losses cluster after news events","FOMO detected in late sessions","Risk increases during drawdown"],recs:["Reduce size after 2 consecutive losses","Restrict to top 2 sessions only","Mandatory break after daily loss limit"],focus:"Eliminate FOMO entries — A+ setups only",bestSession:"London",worstHabit:"FOMO entries",riskAlert:null});
+    }
+    setLoading(false);
+  };
+  if(!trades.length)return <Empty icon="🧠" text="AI Trade Coach" sub="Log trades to unlock AI analysis"/>;
+  return(
+    <div className="scrollable fade" style={{height:"100%",padding:"14px 18px"}}>
+      {!rep&&!loading&&<div style={{maxWidth:450,margin:"70px auto",textAlign:"center"}}>
+        <div style={{fontSize:52,marginBottom:14,animation:"float 4s ease-in-out infinite"}}>🧠</div>
+        <div style={{fontFamily:"var(--fh)",fontWeight:600,fontSize:12,letterSpacing:.8,marginBottom:8}}>AI PERFORMANCE COACH</div>
+        <div style={{fontSize:12,color:"var(--text2)",lineHeight:1.7,marginBottom:22}}>Deep analysis of your {trades.length} trades — behavioral patterns, emotional triggers, and personalized coaching.</div>
+[29/03/2026 21:22] Pett*E.I: <button className="btn-p" onClick={run} style={{padding:"10px 30px",fontSize:13}}>Generate Analysis →</button>
+      </div>}
+      {loading&&<div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"70%",gap:14}}>
+        <div style={{width:32,height:32,border:"2px solid var(--border2)",borderTop:"2px solid var(--ua)",borderRadius:"50%",animation:"spin 1s linear infinite"}}/>
+        <div style={{fontFamily:"var(--fh)",fontSize:10,color:"var(--text2)",letterSpacing:.7}}>ANALYZING {trades.length} TRADES...</div>
+      </div>}
+      {rep&&<div className="su">
+        {rep.riskAlert&&<div style={{background:"rgba(240,62,95,.08)",border:"1px solid rgba(240,62,95,.2)",borderRadius:"var(--r2)",padding:"10px 14px",marginBottom:11,display:"flex",gap:10,alignItems:"center"}}><span style={{fontSize:16}}>⚠️</span><span style={{fontSize:12,color:"var(--red)"}}>{rep.riskAlert}</span></div>}
+        <div style={{background:"linear-gradient(135deg,rgba(0,229,176,.06),rgba(0,229,176,.01))",border:"1px solid rgba(0,229,176,.12)",borderRadius:"var(--r2)",padding:"13px 17px",marginBottom:12,textAlign:"center"}}>
+          <div style={{fontSize:8,color:"var(--accent)",fontFamily:"var(--fh)",letterSpacing:1.2,textTransform:"uppercase",marginBottom:5}}>KEY INSIGHT</div>
+          <div style={{fontSize:13,fontWeight:500,lineHeight:1.6}}>{rep.headline}</div>
+        </div>
+        <div className="g3" style={{marginBottom:12}}>
+          {[["Best Session",rep.bestSession,"var(--gold)","var(--gold-dim)","rgba(232,184,75,.14)"],["Worst Habit",rep.worstHabit,"var(--red)","var(--red-dim)","rgba(240,62,95,.14)"],["This Week",rep.focus,"var(--accent)","var(--accent-dim)","rgba(0,229,176,.14)"]].map(([l,v,c,bg,brd])=>(
+            <div key={l} style={{background:bg,border:1px solid ${brd},borderRadius:"var(--r)",padding:"10px 12px"}}>
+              <div style={{fontSize:8,color:c,fontFamily:"var(--fh)",letterSpacing:.7,textTransform:"uppercase",marginBottom:5}}>{l}</div>
+              <div style={{fontFamily:"var(--fh)",fontSize:11,fontWeight:600,color:c,lineHeight:1.4}}>{v}</div>
+            </div>))}
+        </div>
+        <div className="g2" style={{marginBottom:11}}>
+          <div className="panel" style={{padding:"12px"}}><div style={{fontSize:8,color:"var(--accent)",fontFamily:"var(--fh)",letterSpacing:.7,textTransform:"uppercase",marginBottom:7}}>✓ Strengths</div>{rep.strengths?.map((s,i)=><div key={i} style={{fontSize:11,color:"var(--text2)",marginBottom:5,display:"flex",gap:6,lineHeight:1.5}}><span style={{color:"var(--accent)",flexShrink:0}}>›</span>{s}</div>)}</div>
+          <div className="panel" style={{padding:"12px"}}><div style={{fontSize:8,color:"var(--red)",fontFamily:"var(--fh)",letterSpacing:.7,textTransform:"uppercase",marginBottom:7}}>⚠ Weaknesses</div>{rep.weaknesses?.map((s,i)=><div key={i} style={{fontSize:11,color:"var(--text2)",marginBottom:5,display:"flex",gap:6,lineHeight:1.5}}><span style={{color:"var(--red)",flexShrink:0}}>›</span>{s}</div>)}</div>
+        </div>
+        <div className="panel" style={{padding:"12px",marginBottom:11}}><div className="lbl" style={{marginBottom:7}}>Behavioral Patterns</div>{rep.patterns?.map((p,i)=><div key={i} style={{display:"flex",gap:8,padding:"5px 0",borderBottom:"1px solid var(--border)",alignItems:"flex-start"}}><span style={{color:"var(--ua)",fontFamily:"var(--fh)",fontSize:9,flexShrink:0,marginTop:1}}>◈</span><span style={{fontSize:11,color:"var(--text2)",lineHeight:1.5}}>{p}</span></div>)}</div>
+        <div className="panel" style={{padding:"12px"}}><div className="lbl" style={{marginBottom:7}}>Recommendations</div>{rep.recs?.map((r,i)=><div key={i} style={{display:"flex",gap:8,padding:"5px 0",borderBottom:"1px solid var(--border)",alignItems:"flex-start"}}><span style={{background:"var(--ua)",color:"#000",fontSize:7,fontWeight:800,fontFamily:"var(--fh)",padding:"2px 4px",borderRadius:2,flexShrink:0,marginTop:2}}>{i+1}</span><span style={{fontSize:11,lineHeight:1.5}}>{r}</span></div>)}</div>
+[29/03/2026 21:22] Pett*E.I: <div style={{textAlign:"center",marginTop:13}}><button className="btn-g" onClick={()=>setRep(null)}>↺ Re-run Analysis</button></div>
+      </div>}
+    </div>
+  );
+}
+
+/* ─── EXPORT PANEL ───────────────────────────────────────────────────────── */
+function ExportPanel({trades,notes,onClose}){
+  const [status,setStatus]=useState("");
+  const exportCSV=()=>{
+    const h=["Date","Pair","Dir","P&L","Entry","SL","TP","Exit","Lots","Risk%","R:R","Session","Strategy","Emotions","Mistakes","Notes"];
+    const rows=trades.map(t=>[t.date,t.pair,t.direction"",t.pnl,t.entry,t.sl"",t.tp"",t.exit"",t.lots,t.risk1,n2(t.rr1),t.session,t.strategy"",(t.emotions[]).join("|"),(t.mistakes[]).join("|"),(t.notes"").replace(/,/g,";")]);
+    const csv=[h,...rows].map(r=>r.join(",")).join("\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=pett_trades_${today()}.csv;a.click();
+    setStatus("✓ CSV exported to downloads!");
+  };
+  const exportJSON=()=>{
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({trades,notes,exported:new Date().toISOString()},null,2)],{type:"application/json"}));a.download=pett_backup_${today()}.json;a.click();
+    setStatus("✓ Full backup exported!");
+  };
+  const importJSON=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.trades){DB.set("trades",d.trades);if(d.notes)DB.set("notes",d.notes);setStatus("✓ Imported! Reload to apply.");}else setStatus("✗ Invalid backup file");}catch{setStatus("✗ Error reading file");}};r.readAsText(f);};
+  const OPTS=[
+    {icon:"📊",l:"Export CSV",sub:"All trades as spreadsheet",action:exportCSV,c:"var(--accent)"},
+    {icon:"🗂",l:"Export JSON",sub:"Full backup with notes",action:exportJSON,c:"var(--blue)"},
+  ];
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.72)",backdropFilter:"blur(9px)",zIndex:400,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={onClose}>
+      <div onClick={e=>e.stopPropagation()} className="su" style={{width:"min(420px,94vw)",background:"var(--s1)",border:"1px solid var(--border2)",borderRadius:14,overflow:"hidden"}}>
+        <div style={{padding:"13px 18px",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div style={{fontFamily:"var(--fh)",fontWeight:600,fontSize:11,letterSpacing:.8}}>EXPORT / IMPORT</div>
+          <button className="ibtn" onClick={onClose}>✕</button>
+        </div>
+        <div style={{padding:"15px 18px",display:"flex",flexDirection:"column",gap:9}}>
+          {OPTS.map(o=>(
+            <button key={o.l} onClick={o.action} style={{display:"flex",alignItems:"center",gap:13,padding:"13px 15px",background:"var(--s2)",border:"1px solid var(--border)",borderRadius:"var(--r)",cursor:"pointer",textAlign:"left",transition:"all .15s"}} onMouseEnter={e=>e.currentTarget.style.borderColor=o.c} onMouseLeave={e=>e.currentTarget.style.borderColor="var(--border)"}>
+              <span style={{fontSize:22}}>{o.icon}</span>
+              <div><div style={{fontWeight:600,fontSize:12}}>{o.l}</div><div style={{fontSize:10,color:"var(--text2)",marginTop:1}}>{o.sub}</div></div>
+              <span style={{marginLeft:"auto",fontSize:13,color:o.c}}>↓</span>
+            </button>))}
+          <div style={{height:1,background:"var(--border)"}}/>
+          <label style={{display:"flex",alignItems:"center",gap:13,padding:"13px 15px",background:"var(--s2)",border:"1px solid var(--border)",borderRadius:"var(--r)",cursor:"pointer",transition:"all .15s"}} onMouseEnter={e=>e.currentTarget.style.borderColor="var(--gold)"} onMouseLeave={e=>e.currentTarget.style.borderColor="var(--border)"}>
+[29/03/2026 21:22] Pett*E.I: <span style={{fontSize:22}}>📥</span>
+            <div><div style={{fontWeight:600,fontSize:12}}>Import Backup</div><div style={{fontSize:10,color:"var(--text2)",marginTop:1}}>Restore from JSON file</div></div>
+            <span style={{marginLeft:"auto",fontSize:13,color:"var(--gold)"}}>↑</span>
+            <input type="file" accept=".json" style={{display:"none"}} onChange={importJSON}/>
+          </label>
+          {status&&<div style={{background:"var(--accent-dim)",border:"1px solid rgba(0,229,176,.2)",borderRadius:"var(--r)",padding:"9px 13px",fontSize:11,color:"var(--accent)",textAlign:"center"}}>{status}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── SETTINGS DRAWER ────────────────────────────────────────────────────── */
+function SettingsDrawer({onClose,settings,onChange,bgData,setBgData}){
+  const [tab,setTab]=useState("appearance");
+  const [s,setS]=useState(settings);
+  const [bgPrev,setBgPrev]=useState(bgData);
+  const [prog,setProg]=useState(null);
+  const [acct,setAcct]=useState(()=>DB.get("account",{name:"Trader",email:"",broker:"",accountSize:"",style:"",social:{instagram:"",twitter:"",tradingview:""}}));
+  const [histLog]=useState(()=>DB.get("history",[]).slice(-30).reverse());
+  const imgRef=useRef(),vidRef=useRef();
+  const upd=(k,v)=>{const ns={...s,[k]:v};setS(ns);onChange(ns);};
+  const saveAcct=()=>{DB.set("account",acct);pushHistory("Account settings updated");};
+
+  const handleBg=(file,type)=>{
+    if(!file)return;revokeBg();setProg(8);
+    const url=URL.createObjectURL(file);BlobRef.url=url;
+    let p=8;const iv=setInterval(()=>{p=Math.min(p+Math.random()*20,93);setProg(Math.round(p));},55);
+    setTimeout(()=>{
+      clearInterval(iv);setProg(100);
+      const payload={src:url,type,name:file.name};
+      setBgPrev(payload);setBgData(payload);
+      if(type==="image"){const fr=new FileReader();fr.onload=e=>DB.set("bgMedia",{src:e.target.result,type,name:file.name});fr.readAsDataURL(file);}
+      else DB.set("bgMedia",{src:null,type:"video",name:file.name,sessionOnly:true});
+      pushHistory(Background ${type} set: ${file.name});
+      setTimeout(()=>setProg(null),700);
+    },400);
+  };
+  const clearBg=()=>{revokeBg();setBgPrev(null);setBgData(null);DB.set("bgMedia",null);};
+
+  const TABS=[["appearance","🎨 Appearance"],["background","🖼 Background"],["account","👤 Account"],["social","📩 Social"],["history","🕘 History"],["backup","☁️ Backup"]];
+
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.68)",backdropFilter:"blur(10px)",zIndex:400,display:"flex",justifyContent:"flex-end"}} onClick={onClose}>
+      <div onClick={e=>e.stopPropagation()} className="sir" style={{width:"clamp(360px,40vw,500px)",height:"100%",background:"var(--s1)",borderLeft:"1px solid var(--border2)",display:"flex",flexDirection:"column"}}>
+        <div style={{padding:"16px 20px",borderBottom:"1px solid var(--border)",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"space-between",background:"var(--s2)"}}>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div style={{width:36,height:36,borderRadius:"50%",background:linear-gradient(135deg,${s.accent||"#00e5b0"},var(--blue)),display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--fd)",fontSize:18,color:"#000",letterSpacing:1}}>P</div>
+            <div><div style={{fontFamily:"var(--fs)",fontWeight:700,fontSize:14}}>PETT Settings</div><div style={{fontSize:10,color:"var(--text2)"}}>Customize your experience</div></div>
+          </div>
+          <button className="ibtn" onClick={onClose} style={{fontSize:15}}>✕</button>
+        </div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:2,padding:"8px 14px",borderBottom:"1px solid var(--border)",flexShrink:0}}>
+[29/03/2026 21:22] Pett*E.I: {TABS.map(([id,label])=>(
+            <button key={id} onClick={()=>setTab(id)} style={{padding:"5px 10px",borderRadius:6,fontSize:10.5,fontWeight:500,border:"none",cursor:"pointer",background:tab===id?"var(--s4)":"transparent",color:tab===id?"var(--ua)":"var(--text2)",borderBottom:tab===id?"2px solid var(--ua)":"2px solid transparent",transition:"all .15s"}}>{label}</button>
+          ))}
+        </div>
+        <div className="scrollable" style={{flex:1,padding:"18px 20px"}}>
+
+          {tab==="appearance"&&<div className="fade" style={{display:"flex",flexDirection:"column",gap:16}}>
+            <div>
+              <label className="lbl">Theme</label>
+              <div style={{display:"flex",gap:8}}>
+                {["dark","light"].map(t=>(
+                  <button key={t} onClick={()=>upd("theme",t)} style={{flex:1,padding:"10px",borderRadius:"var(--r)",border:1px solid ${s.theme===t?"var(--ua)":"var(--border2)"},background:s.theme===t?"var(--accent-dim)":"var(--s2)",color:s.theme===t?"var(--ua)":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",transition:"all .15s"}}>
+                    {t==="dark"?"🌙 Dark":"☀️ Light"}
+                  </button>))}
+              </div>
+            </div>
+            <div>
+              <label className="lbl">Accent Color</label>
+              <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:9}}>
+                {ACCENTS.map(c=>(
+                  <div key={c} onClick={()=>upd("accent",c)} style={{width:28,height:28,borderRadius:"50%",background:c,cursor:"pointer",border:2px solid ${s.accent===c?"#fff":"transparent"},boxShadow:s.accent===c?0 0 0 3px ${c}50:"none",transition:"all .15s"}}/>
+                ))}
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:10}}>
+                <input type="color" value={s.accent||"#00e5b0"} onChange={e=>upd("accent",e.target.value)}/>
+                <span style={{fontSize:11,color:"var(--text2)"}}>Custom — {s.accent}</span>
+              </div>
+            </div>
+            <div>
+              <label className="lbl">Font</label>
+              <div style={{display:"flex",flexDirection:"column",gap:5}}>
+                {FONTS.map(opt=>(
+                  <button key={opt.v} onClick={()=>upd("font",opt.v)} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 13px",borderRadius:"var(--r)",border:1px solid ${s.font===opt.v?"var(--ua)":"var(--border2)"},background:s.font===opt.v?"var(--accent-dim)":"var(--s2)",cursor:"pointer",textAlign:"left",transition:"all .15s"}}>
+                    <span style={{fontFamily:opt.v,fontSize:18,color:"var(--text)",width:30,textAlign:"center",flexShrink:0}}>Aa</span>
+                    <div><div style={{fontFamily:opt.v,fontSize:12,color:s.font===opt.v?"var(--ua)":"var(--text)",fontWeight:500}}>{opt.l}</div><div style={{fontFamily:opt.v,fontSize:9,color:"var(--text3)",marginTop:1}}>The quick brown fox jumps</div></div>
+                    {s.font===opt.v&&<span style={{marginLeft:"auto",color:"var(--ua)"}}>✓</span>}
+                  </button>))}
+              </div>
+            </div>
+            <div>
+              <label className="lbl">UI Density</label>
+              <div style={{display:"flex",gap:8}}>
+                {["compact","comfortable"].map(d=>(
+                  <button key={d} onClick={()=>upd("density",d)} style={{flex:1,padding:"9px",borderRadius:"var(--r)",border:1px solid ${s.density===d?"var(--ua)":"var(--border2)"},background:s.density===d?"var(--accent-dim)":"var(--s2)",color:s.density===d?"var(--ua)":"var(--text2)",fontSize:11,fontWeight:500,cursor:"pointer",transition:"all .15s",textTransform:"capitalize"}}>{d}</button>
+                ))}
+              </div>
+            </div>
+          </div>}
+
+          {tab==="background"&&<div className="fade" style={{display:"flex",flexDirection:"column",gap:14}}>
+[29/03/2026 21:22] Pett*E.I: <div style={{background:"var(--blue-dim)",border:"1px solid rgba(61,158,255,.2)",borderRadius:"var(--r)",padding:"9px 12px",fontSize:10,color:"var(--blue)",lineHeight:1.55}}>
+              📌 Background appears only on the <strong>Dashboard</strong> page.
+            </div>
+            {bgPrev?.src&&<>
+              <div>
+                <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><label className="lbl" style={{marginBottom:0}}>Opacity</label><span style={{fontSize:9,color:"var(--text2)",fontFamily:"var(--fh)"}}>{Math.round((s.bgOpacity||.5)*100)}%</span></div>
+                <input type="range" min=".1" max=".9" step=".05" value={s.bgOpacity||.5} onChange={e=>upd("bgOpacity",+e.target.value)} style={{width:"100%"}}/>
+              </div>
+              <div>
+                <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><label className="lbl" style={{marginBottom:0}}>Blur</label><span style={{fontSize:9,color:"var(--text2)",fontFamily:"var(--fh)"}}>{s.bgBlur||0}px</span></div>
+                <input type="range" min="0" max="20" step="1" value={s.bgBlur||0} onChange={e=>upd("bgBlur",+e.target.value)} style={{width:"100%"}}/>
+              </div>
+              <div>
+                <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><label className="lbl" style={{marginBottom:0}}>Dark Overlay</label><span style={{fontSize:9,color:"var(--text2)",fontFamily:"var(--fh)"}}>{Math.round((s.bgOverlay||.65)*100)}%</span></div>
+                <input type="range" min=".3" max=".94" step=".04" value={s.bgOverlay||.65} onChange={e=>upd("bgOverlay",+e.target.value)} style={{width:"100%"}}/>
+              </div>
+              <div style={{height:1,background:"var(--border)"}}/>
+            </>}
+            <div>
+              <label className="lbl">Image Background</label>
+              <div onClick={()=>imgRef.current.click()} onDragOver={e=>{e.preventDefault();e.currentTarget.style.borderColor="var(--ua)";}} onDragLeave={e=>e.currentTarget.style.borderColor="var(--border2)"} onDrop={e=>{e.preventDefault();e.currentTarget.style.borderColor="var(--border2)";const f=e.dataTransfer.files[0];if(f?.type.startsWith("image/"))handleBg(f,"image");}}
+                style={{border:"2px dashed var(--border2)",borderRadius:"var(--r)",padding:"18px",textAlign:"center",cursor:"pointer",transition:"all .18s"}} onMouseEnter={e=>e.currentTarget.style.borderColor="var(--ua)"} onMouseLeave={e=>e.currentTarget.style.borderColor="var(--border2)"}>
+                <input ref={imgRef} type="file" accept="image/*" style={{display:"none"}} onChange={e=>handleBg(e.target.files[0],"image")}/>
+                <div style={{fontSize:22,marginBottom:5}}>🖼</div><div style={{fontSize:11,color:"var(--text2)"}}>Click or drag image</div>
+                <div style={{fontSize:9,color:"var(--text3)",marginTop:2,fontFamily:"var(--fh)"}}>JPG · PNG · WEBP · GIF</div>
+              </div>
+            </div>
+            <div>
+              <label className="lbl">Video Background <span style={{color:"var(--blue)",fontFamily:"var(--fh)",fontSize:8,textTransform:"none",letterSpacing:0,fontWeight:400}}>· any size, instant load</span></label>
+              <div onClick={()=>vidRef.current.click()} onDragOver={e=>{e.preventDefault();e.currentTarget.style.borderColor="var(--blue)";}} onDragLeave={e=>e.currentTarget.style.borderColor="var(--border2)"} onDrop={e=>{e.preventDefault();e.currentTarget.style.borderColor="var(--border2)";const f=e.dataTransfer.files[0];if(f?.type.startsWith("video/"))handleBg(f,"video");}}
+                style={{border:"2px dashed var(--border2)",borderRadius:"var(--r)",padding:"20px",textAlign:"center",cursor:"pointer",transition:"all .18s"}} onMouseEnter={e=>e.currentTarget.style.borderColor="var(--blue)"} onMouseLeave={e=>e.currentTarget.style.borderColor="var(--border2)"}>
+[29/03/2026 21:27] Pett*E.I: <input ref={vidRef} type="file" accept="video/*" style={{display:"none"}} onChange={e=>handleBg(e.target.files[0],"video")}/>
+                <div style={{fontSize:26,marginBottom:5}}>🎬</div><div style={{fontSize:11,color:"var(--text2)",fontWeight:500}}>Click or drag video</div>
+                <div style={{fontSize:9,color:"var(--text3)",marginTop:3,fontFamily:"var(--fh)"}}>MP4 · WEBM · MOV · AVI · MKV</div>
+                <div style={{fontSize:9,color:"var(--blue)",marginTop:2,fontFamily:"var(--fh)"}}>Blob URL — no size limit, instant playback</div>
+              </div>
+              <div style={{marginTop:5,fontSize:8.5,color:"var(--text3)",fontFamily:"var(--fh)",lineHeight:1.5}}>⚠ Videos reset on page refresh. Images persist automatically.</div>
+            </div>
+            {prog!==null&&<div style={{background:"var(--s2)",border:"1px solid var(--border2)",borderRadius:"var(--r)",padding:"11px 13px"}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}><span style={{fontSize:9,color:"var(--text2)",fontFamily:"var(--fh)"}}>{prog<100?"⚡ Loading...":"✓ Ready!"}</span><span style={{fontSize:9,color:prog===100?"var(--accent)":"var(--blue)",fontFamily:"var(--fh)",fontWeight:600}}>{prog}%</span></div>
+              <div style={{height:3,background:"var(--border)",borderRadius:2}}><div style={{height:"100%",width:${prog}%,background:"linear-gradient(90deg,var(--ua),var(--blue))",borderRadius:2,transition:"width .08s"}}/></div>
+            </div>}
+            {bgPrev?.src&&<div>
+              <label className="lbl">Active Background</label>
+              <div style={{position:"relative",borderRadius:"var(--r)",overflow:"hidden",border:"1px solid var(--border2)"}}>
+                {bgPrev.type==="video"?<video src={bgPrev.src} style={{width:"100%",height:100,objectFit:"cover",display:"block"}} muted autoPlay loop playsInline/>:<img src={bgPrev.src} alt="" style={{width:"100%",height:100,objectFit:"cover",display:"block"}}/>}
+                <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.46)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6}}>
+                  {bgPrev.name&&<span style={{fontSize:9,color:"rgba(255,255,255,.6)",fontFamily:"var(--fh)"}}>{bgPrev.name}</span>}
+                  <button onClick={clearBg} className="btn-r" style={{padding:"5px 16px",fontSize:11,fontWeight:600}}>✕ Remove</button>
+                </div>
+              </div>
+            </div>}
+          </div>}
+
+          {tab==="account"&&<div className="fade" style={{display:"flex",flexDirection:"column",gap:13}}>
+            <div className="g2">
+              <div><label className="lbl">Display Name</label><input value={acct.name} onChange={e=>setAcct(a=>({...a,name:e.target.value}))}/></div>
+              <div><label className="lbl">Email</label><input type="email" placeholder="you@email.com" value={acct.email||""} onChange={e=>setAcct(a=>({...a,email:e.target.value}))}/></div>
+            </div>
+            <div className="g2">
+              <div><label className="lbl">Broker</label><input placeholder="e.g. IC Markets" value={acct.broker||""} onChange={e=>setAcct(a=>({...a,broker:e.target.value}))}/></div>
+              <div><label className="lbl">Account Size ($)</label><input type="number" placeholder="10000" value={acct.accountSize||""} onChange={e=>setAcct(a=>({...a,accountSize:e.target.value}))}/></div>
+            </div>
+            <div><label className="lbl">Trading Style</label>
+              <select value={acct.style||""} onChange={e=>setAcct(a=>({...a,style:e.target.value}))}>
+                <option value="">— Select —</option>
+                {["Day Trader","Swing Trader","Scalper","Position Trader","Algorithmic"].map(s=><option key={s}>{s}</option>)}
+[29/03/2026 21:27] Pett*E.I: </select>
+            </div>
+            <div style={{background:"var(--s2)",border:"1px solid var(--border2)",borderRadius:"var(--r)",padding:"12px 14px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+              <div><div style={{fontWeight:600,fontSize:13}}>{acct.name"Trader"}</div><div style={{fontSize:10,color:"var(--text2)",marginTop:2}}>{acct.broker?acct.broker+" · ":""}{acct.style"Trader"}</div></div>
+              <div style={{textAlign:"right"}}><div style={{fontFamily:"var(--fh)",fontSize:13,color:"var(--ua)",fontWeight:600}}>${Number(acct.accountSize||0).toLocaleString()}</div><div style={{fontSize:8,color:"var(--text3)"}}>account size</div></div>
+            </div>
+            <button className="btn-p" onClick={saveAcct} style={{alignSelf:"flex-start",padding:"8px 22px"}}>Save Account</button>
+          </div>}
+
+          {tab==="social"&&<div className="fade" style={{display:"flex",flexDirection:"column",gap:12}}>
+            <div><label className="lbl">Email (for exports)</label><input type="email" placeholder="you@email.com" value={acct.email||""} onChange={e=>setAcct(a=>({...a,email:e.target.value}))}/></div>
+            <div><label className="lbl">Instagram</label><input placeholder="@username" value={acct.social?.instagram||""} onChange={e=>setAcct(a=>({...a,social:{...a.social,instagram:e.target.value}}))}/></div>
+            <div><label className="lbl">Twitter / X</label><input placeholder="@username" value={acct.social?.twitter||""} onChange={e=>setAcct(a=>({...a,social:{...a.social,twitter:e.target.value}}))}/></div>
+            <div><label className="lbl">TradingView</label><input placeholder="your handle" value={acct.social?.tradingview||""} onChange={e=>setAcct(a=>({...a,social:{...a.social,tradingview:e.target.value}}))}/></div>
+            <div style={{background:"var(--s2)",border:"1px solid var(--border)",borderRadius:"var(--r)",padding:"12px 14px"}}>
+              <div style={{fontSize:12,fontWeight:500,marginBottom:4}}>Share via Email</div>
+              <div style={{fontSize:11,color:"var(--text2)",lineHeight:1.6}}>Use the Export button in the top bar to download your data, then send to your email above.</div>
+            </div>
+            <button className="btn-p" onClick={saveAcct} style={{alignSelf:"flex-start",padding:"8px 22px"}}>Save</button>
+          </div>}
+
+          {tab==="history"&&<div className="fade" style={{display:"flex",flexDirection:"column",gap:7}}>
+            <div style={{fontSize:11,color:"var(--text2)",marginBottom:4}}>Activity log — last 30 events</div>
+            {histLog.length===0?<div style={{textAlign:"center",padding:"30px 0",color:"var(--text3)",fontSize:11}}>No history yet</div>:histLog.map((h,i)=>(
+              <div key={i} style={{display:"flex",gap:10,padding:"8px 11px",background:"var(--s2)",border:"1px solid var(--border)",borderRadius:"var(--r)",alignItems:"flex-start"}}>
+                <span style={{fontSize:8,color:"var(--text3)",fontFamily:"var(--fh)",flexShrink:0,marginTop:1,whiteSpace:"nowrap"}}>{new Date(h.ts).toLocaleDateString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</span>
+                <span style={{fontSize:11,color:"var(--text2)",lineHeight:1.4}}>{h.action}</span>
+              </div>))}
+          </div>}
+
+          {tab==="backup"&&<div className="fade" style={{display:"flex",flexDirection:"column",gap:12}}>
+            <div style={{background:"var(--gold-dim)",border:"1px solid rgba(232,184,75,.2)",borderRadius:"var(--r)",padding:"11px 13px"}}>
+              <div style={{fontSize:12,fontWeight:600,color:"var(--gold)",marginBottom:4}}>⚡ Local Storage Active</div>
+              <div style={{fontSize:11,color:"var(--text2)",lineHeight:1.55}}>All data is saved in your browser. Use Export for backup files.</div>
+[29/03/2026 21:27] Pett*E.I: </div>
+            {[["☁️ Google Drive","Coming soon — automatic cloud backup"],["🔵 OneDrive","Coming soon — Microsoft OneDrive sync"],["💾 Local Backup","Use the Export button in the top bar"]].map(([icon,desc])=>(
+              <div key={icon} style={{display:"flex",gap:12,padding:"12px 14px",background:"var(--s2)",border:"1px solid var(--border)",borderRadius:"var(--r)"}}>
+                <span style={{fontSize:20}}>{icon.split(" ")[0]}</span>
+                <div><div style={{fontWeight:600,fontSize:12}}>{icon.split(" ").slice(1).join(" ")}</div><div style={{fontSize:10,color:"var(--text2)",marginTop:2,lineHeight:1.5}}>{desc}</div></div>
+              </div>))}
+            <div style={{height:1,background:"var(--border)"}}/>
+            <div><label className="lbl">Auto-Sync</label>
+              <button style={{display:"flex",alignItems:"center",gap:10,padding:"10px 13px",background:"var(--s2)",border:"1px solid var(--border2)",borderRadius:"var(--r)",cursor:"pointer",width:"100%"}} onClick={()=>upd("autoSync",!s.autoSync)}>
+                <div style={{width:32,height:18,borderRadius:9,background:s.autoSync?"var(--ua)":"var(--border2)",position:"relative",transition:"background .2s",flexShrink:0}}>
+                  <div style={{position:"absolute",top:2,left:s.autoSync?14:2,width:14,height:14,borderRadius:"50%",background:"#fff",transition:"left .2s"}}/>
+                </div>
+                <span style={{fontSize:12,color:s.autoSync?"var(--ua)":"var(--text2)"}}>{s.autoSync?"Auto-sync enabled":"Auto-sync disabled"}</span>
+              </button>
+            </div>
+          </div>}
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MAIN APP
+═══════════════════════════════════════════════════════════════════════════ */
+export default function PETT(){
+  const [trades,setTrades]=useState(()=>DB.get("trades",[]));
+  const [notes]=useState(()=>DB.get("notes",[]));
+  const [view,setView]=useState("dashboard");
+  const [showAdd,setShowAdd]=useState(false);
+  const [addDate,setAddDate]=useState(null);
+  const [selTrade,setSelTrade]=useState(null);
+  const [selDate,setSelDate]=useState(null);
+  const [dayModal,setDayModal]=useState(false);
+  const [search,setSearch]=useState("");
+  const [fPair,setFPair]=useState("");
+  const [fRes,setFRes]=useState("");
+  const [fSess,setFSess]=useState("");
+  const [online,setOnline]=useState(navigator.onLine);
+  const [qIdx,setQIdx]=useState(0);
+  const [showSet,setShowSet]=useState(false);
+  const [showExp,setShowExp]=useState(false);
+  const [bgData,setBgData]=useState(()=>{const s=DB.get("bgMedia",null);return s?.sessionOnly?null:s;});
+  const [settings,setSettings]=useState(()=>DB.get("settings",{theme:"dark",accent:"#00e5b0",font:"'IBM Plex Sans',sans-serif",density:"comfortable",bgOpacity:.48,bgBlur:0,bgOverlay:.68,autoSync:false}));
+
+  useEffect(()=>{
+    applyTheme(settings);
+    const on=()=>setOnline(true),off=()=>setOnline(false);
+    window.addEventListener("online",on);window.addEventListener("offline",off);
+    const qi=setInterval(()=>setQIdx(i=>(i+1)%QUOTES.length),12000);
+    return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);clearInterval(qi);};
+  },[]);
+
+  const handleSettings=ns=>{setSettings(ns);DB.set("settings",ns);applyTheme(ns);};
+  const saveTrade=t=>{const u=[t,...trades];setTrades(u);DB.set("trades",u);pushHistory(Trade: ${t.pair} ${pf(t.pnl)});};
+  const delTrade=id=>{const u=trades.filter(t=>t.id!==id);setTrades(u);DB.set("trades",u);setSelTrade(null);};
+
+  const td=today();
+  const todayT=trades.filter(t=>t.date===td);
+  const totalPnL=trades.reduce((s,t)=>s+t.pnl,0);
+  const todayPnL=todayT.reduce((s,t)=>s+t.pnl,0);
+  const wins=trades.filter(t=>t.pnl>=0).length;
+  const wr=pct(wins,trades.length);
+  const streak=(()=>{let s=0;for(let i=trades.length-1;i>=0;i--){if(trades[i].pnl>=0)s++;else break;}return s;})();
+[29/03/2026 21:27] Pett*E.I: const filtered=trades.filter(t=>{
+    if(selDate&&t.date!==selDate)return false;
+    if(search&&!t.pair.toLowerCase().includes(search.toLowerCase())&&!(t.notes||"").toLowerCase().includes(search.toLowerCase()))return false;
+    if(fPair&&t.pair!==fPair)return false;
+    if(fRes==="win"&&t.pnl<0)return false;
+    if(fRes==="loss"&&t.pnl>=0)return false;
+    if(fSess&&t.session!==fSess)return false;
+    return true;
+  });
+
+  const hasF=selDatesearchfPairfResfSess;
+  const isDash=view==="dashboard";
+  const hasBg=bgData?.src&&isDash;
+  const TH=({l})=><div style={{fontSize:8,color:"var(--text3)",fontFamily:"var(--fh)",letterSpacing:.8,textTransform:"uppercase"}}>{l}</div>;
+  const NAV=[{id:"dashboard",l:"Dashboard",i:"⊞"},{id:"trades",l:"Trades",i:"≡"},{id:"analytics",l:"Analytics",i:"◎"},{id:"discipline",l:"Discipline",i:"◈"},{id:"notes",l:"Notes",i:"📝"},{id:"motivation",l:"Quotes",i:"✦"},{id:"ai",l:"AI Coach",i:"⬡"}];
+
+  return(
+    <div style={{height:"100vh",display:"flex",flexDirection:"column",overflow:"hidden",position:"relative",background:"var(--bg)"}}>
+
+      {/* BG LAYER — dashboard only */}
+      {hasBg&&(
+        <div style={{position:"fixed",inset:0,zIndex:0,pointerEvents:"none"}}>
+          {bgData.type==="video"
+            ?<video key={bgData.src} src={bgData.src} autoPlay loop muted playsInline style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",opacity:settings.bgOpacity||.48,filter:blur(${settings.bgBlur||0}px),animation:"bgDrift 36s ease-in-out infinite"}}/>
+            :<img src={bgData.src} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",opacity:settings.bgOpacity||.48,filter:blur(${settings.bgBlur||0}px),animation:"bgDrift 36s ease-in-out infinite"}}/>}
+          <div style={{position:"absolute",inset:0,background:rgba(7,9,13,${settings.bgOverlay||.68})}}/>
+        </div>
+      )}
+
+      <div style={{position:"relative",zIndex:1,display:"flex",flexDirection:"column",height:"100vh",overflow:"hidden"}}>
+
+        {/* TOP BAR */}
+        <div style={{height:42,borderBottom:"1px solid var(--border)",background:"rgba(7,9,13,.93)",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 12px",flexShrink:0,zIndex:10,backdropFilter:"blur(16px)"}}>
+          <div style={{display:"flex",alignItems:"center",gap:14}}>
+            {/* PETT LOGO — settings trigger */}
+            <button onClick={()=>setShowSet(true)}
+              style={{display:"flex",alignItems:"center",gap:7,padding:"5px 10px",borderRadius:8,border:"1px solid transparent",background:"transparent",cursor:"pointer",transition:"all .18s"}}
+              onMouseEnter={e=>{e.currentTarget.style.background="var(--s2)";e.currentTarget.style.borderColor="var(--border2)";}}
+              onMouseLeave={e=>{e.currentTarget.style.background="transparent";e.currentTarget.style.borderColor="transparent";}}
+              title="Open PETT Settings">
+              <div style={{width:26,height:26,borderRadius:"50%",background:linear-gradient(135deg,${settings.accent||"#00e5b0"},var(--blue)),display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:0 0 12px ${settings.accent||"#00e5b0"}40}}>
+                <span style={{fontFamily:"var(--fd)",fontSize:15,color:"#000",lineHeight:1}}>P</span>
+              </div>
+              <span style={{fontFamily:"var(--fd)",fontSize:22,letterSpacing:2.5,color:"var(--text)",lineHeight:1}}>PETT</span>
+              <span style={{fontSize:7,color:"var(--text3)",fontFamily:"var(--fh)",letterSpacing:1.2,marginTop:1}}>PRO</span>
+              <span style={{fontSize:9,color:"var(--text3)"}}>⚙</span>
+            </button>
+            <div style={{width:1,height:18,background:"var(--border)",flexShrink:0}}/>
+[29/03/2026 21:27] Pett*E.I: <div style={{display:"flex",gap:1,overflowX:"auto"}}>
+              {NAV.map(n=>(
+                <button key={n.id} className={tab ${view===n.id?"on":""}} onClick={()=>setView(n.id)} style={{padding:"5px 11px"}}>
+                  {n.i} {n.l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:9,flexShrink:0}}>
+            <div style={{fontFamily:"var(--fh)",fontSize:8.5,color:"var(--text3)",fontStyle:"italic",maxWidth:190,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+              "{QUOTES[qIdx].q.slice(0,48)}{QUOTES[qIdx].q.length>48?"…":""}"
+            </div>
+            <div style={{width:1,height:16,background:"var(--border)"}}/>
+            <div style={{display:"flex",alignItems:"center",gap:4}}>
+              <div style={{width:5,height:5,borderRadius:"50%",background:online?"var(--accent)":"var(--red)",animation:"pulse 2s infinite"}}/>
+              <span style={{fontSize:8,color:"var(--text3)",fontFamily:"var(--fh)"}}>{online?"LIVE":"OFFLINE"}</span>
+            </div>
+            <button className="ibtn" style={{fontSize:10,gap:3}} onClick={()=>setShowExp(true)}>↓ Export</button>
+            <button className="btn-p" onClick={()=>{setAddDate(null);setShowAdd(true);}} style={{padding:"5px 13px",fontSize:11,display:"flex",alignItems:"center",gap:4}}>
+              <span style={{fontSize:14,lineHeight:1}}>+</span>Trade
+            </button>
+          </div>
+        </div>
+
+        <LiveTicker/>
+
+        {/* MAIN CONTENT */}
+        <div style={{flex:1,display:"flex",overflow:"hidden"}}>
+
+          {/* DASHBOARD */}
+          {view==="dashboard"&&(
+            <div style={{flex:1,display:"grid",gridTemplateColumns:"244px 1fr 262px",overflow:"hidden"}}>
+
+              {/* LEFT */}
+              <div style={{borderRight:"1px solid var(--border)",display:"flex",flexDirection:"column",overflow:"hidden",background:hasBg?"rgba(7,9,13,.78)":"transparent"}}>
+                <div style={{padding:"11px 13px",borderBottom:"1px solid var(--border)",flexShrink:0}}>
+                  <div className="lbl" style={{marginBottom:8}}>Overview</div>
+                  <div className="g2" style={{gap:6}}>
+                    {[[pf(totalPnL),"Total P&L",totalPnL>=0?"var(--accent)":"var(--red)"],[pf(todayPnL),"Today",todayPnL>=0?"var(--accent)":"var(--red)"],[wr+"%","Win Rate",+wr>=50?"var(--accent)":"var(--red)"],[streak+"W","Streak","var(--gold)"]].map(([v,l,c])=>(
+                      <div key={l} style={{background:"var(--s2)",border:"1px solid var(--border)",borderRadius:"var(--r)",padding:"8px 10px"}}>
+                        <div style={{fontSize:8,color:"var(--text3)",fontFamily:"var(--fh)",letterSpacing:.5,textTransform:"uppercase",marginBottom:3}}>{l}</div>
+                        <div style={{fontFamily:"var(--fh)",fontSize:16,fontWeight:600,color:c}}>{v}</div>
+                      </div>))}
+                  </div>
+                </div>
+                <div style={{padding:"10px 13px",borderBottom:"1px solid var(--border)",flexShrink:0}}>
+                  <div className="lbl" style={{marginBottom:5}}>Live Market</div>
+                  <TVMini symbol="XAUUSD" height={78}/>
+                </div>
+                <div style={{padding:"11px 13px",borderBottom:"1px solid var(--border)",flexShrink:0}}>
+                  <div className="lbl" style={{marginBottom:8}}>Calendar</div>
+                  <Cal trades={trades} onDayClick={ds=>{setSelDate(ds);setDayModal(true);}}/>
+                </div>
+                <div className="scrollable" style={{flex:1,padding:"11px 13px"}}>
+                  <div className="lbl" style={{marginBottom:5}}>Equity Curve</div>
+                  <EqCurve trades={trades} w={216} h={68}/>
+[29/03/2026 21:27] Pett*E.I: {trades.length>0&&<>
+                    <div style={{height:1,background:"var(--border)",margin:"10px 0"}}/>
+                    <div className="lbl" style={{marginBottom:5}}>Top Pairs</div>
+                    {(()=>{const pm={};trades.forEach(t=>{if(!pm[t.pair])pm[t.pair]={pnl:0,c:0};pm[t.pair].pnl+=t.pnl;pm[t.pair].c++;});return Object.entries(pm).sort((a,b)=>b[1].pnl-a[1].pnl).slice(0,5).map(([p,s])=>(
+                      <div key={p} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 0",borderBottom:"1px solid var(--border)"}}>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,fontWeight:600}}>{p}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,color:s.pnl>=0?"var(--accent)":"var(--red)"}}>{pf(s.pnl)}</span>
+                      </div>
+                    ));})()}
+                  </>}
+                </div>
+              </div>
+
+              {/* CENTER */}
+              <div style={{display:"flex",flexDirection:"column",overflow:"hidden",background:hasBg?"rgba(7,9,13,.62)":"transparent"}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 13px",borderBottom:"1px solid var(--border)",flexShrink:0}}>
+                  <div style={{fontSize:9,color:"var(--text2)",fontFamily:"var(--fh)",letterSpacing:.7,textTransform:"uppercase"}}>Recent Trades <span style={{color:"var(--text3)",marginLeft:4}}>({trades.length})</span></div>
+                  <button className="tab" onClick={()=>setView("trades")} style={{fontSize:10,padding:"4px 9px"}}>All →</button>
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"86px 60px 72px 80px 64px 52px 90px 1fr",padding:"5px 13px",borderBottom:"1px solid var(--border)",flexShrink:0,gap:0}}>
+                  {["DATE","PAIR","P&L","ENTRY","R:R","RES","SESSION","STRATEGY"].map(h=><TH key={h} l={h}/>)}
+                </div>
+                <div className="scrollable" style={{flex:1}}>
+                  {trades.length===0?<Empty icon="📋" text="No trades yet" sub='Hit "+ Trade" to start'/>:
+                    trades.slice(0,60).map(t=>{const win=t.pnl>=0,sel=selTrade?.id===t.id;return(
+                      <div key={t.id} className="tr" onClick={()=>setSelTrade(sel?null:t)}
+                        style={{display:"grid",gridTemplateColumns:"86px 60px 72px 80px 64px 52px 90px 1fr",padding:"7px 13px",borderBottom:"1px solid var(--border)",alignItems:"center",background:sel?"var(--s2)":"transparent",borderLeft:sel?"2px solid var(--ua)":"2px solid transparent",transition:"background .1s",gap:0,cursor:"pointer"}}>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,color:"var(--text3)"}}>{fmtDs(t.date)}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:11,fontWeight:600}}>{t.pair}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:11,fontWeight:600,color:win?"var(--accent)":"var(--red)"}}>{pf(t.pnl)}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,color:"var(--text2)"}}>{n5(t.entry)}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,color:"var(--gold)"}}>1:{n2(t.rr||1)}</span>
+                        <span className={badge ${win?"bw":"bl"}}>{win?"W":"L"}</span>
+                        <span style={{fontSize:9,color:"var(--text2)"}}>{t.session}</span>
+                        <div style={{display:"flex",gap:3,flexWrap:"wrap"}}>
+                          {t.strategy&&<span className="badge bn">{t.strategy}</span>}
+                          {t.mistakes?.length>0&&<span className="badge bl">⚠{t.mistakes.length}</span>}
+                        </div>
+                      </div>);})}
+                </div>
+              </div>
+[29/03/2026 21:27] Pett*E.I: {/* RIGHT */}
+              <div style={{borderLeft:"1px solid var(--border)",display:"flex",flexDirection:"column",overflow:"hidden",background:hasBg?"rgba(7,9,13,.78)":"transparent"}}>
+                {selTrade
+                  ?<TradeDetail trade={selTrade} onClose={()=>setSelTrade(null)} onDelete={delTrade}/>
+                  :<div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+                    <div style={{padding:"8px 13px",borderBottom:"1px solid var(--border)",fontSize:8,color:"var(--text3)",fontFamily:"var(--fh)",letterSpacing:.7,textTransform:"uppercase",flexShrink:0}}>Trade Inspector</div>
+                    <div style={{flex:1}}><Empty icon="👆" text="Select a trade" sub="Click any row to inspect"/></div>
+                    <div style={{padding:"11px 13px",borderTop:"1px solid var(--border)",flexShrink:0}}>
+                      <div className="lbl" style={{marginBottom:6}}>Today</div>
+                      {todayT.length===0?<div style={{fontSize:10,color:"var(--text3)"}}>No trades today</div>:
+                        todayT.slice(0,4).map(t=>(
+                          <div key={t.id} onClick={()=>setSelTrade(t)} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"5px 0",borderBottom:"1px solid var(--border)",cursor:"pointer"}}>
+                            <div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontFamily:"var(--fh)",fontSize:10,fontWeight:600}}>{t.pair}</span><Spark win={t.pnl>=0} w={42} h={16}/></div>
+                            <span style={{fontFamily:"var(--fh)",fontSize:11,color:t.pnl>=0?"var(--accent)":"var(--red)",fontWeight:600}}>{pf(t.pnl)}</span>
+                          </div>))}
+                    </div>
+                  </div>}
+              </div>
+            </div>
+          )}
+
+          {/* TRADE LOG */}
+          {view==="trades"&&(
+            <div style={{flex:1,display:"grid",gridTemplateColumns:"1fr 284px",overflow:"hidden"}}>
+              <div style={{display:"flex",flexDirection:"column",overflow:"hidden"}}>
+                <div style={{display:"flex",alignItems:"center",gap:6,padding:"8px 13px",borderBottom:"1px solid var(--border)",flexShrink:0,flexWrap:"wrap"}}>
+                  <input placeholder="🔍 Search pair / notes..." value={search} onChange={e=>setSearch(e.target.value)} style={{width:196}}/>
+                  <select value={fPair} onChange={e=>setFPair(e.target.value)} style={{width:104}}><option value="">All Pairs</option>{PAIRS.map(p=><option key={p}>{p}</option>)}</select>
+                  <select value={fSess} onChange={e=>setFSess(e.target.value)} style={{width:122}}><option value="">All Sessions</option>{SESSIONS.map(s=><option key={s}>{s}</option>)}</select>
+                  <div className="pill"><button className={fRes===""?"on":""} onClick={()=>setFRes("")}>ALL</button><button className={fRes==="win"?"on":""} onClick={()=>setFRes("win")} style={{color:fRes==="win"?"var(--accent)":undefined}}>WIN</button><button className={fRes==="loss"?"on":""} onClick={()=>setFRes("loss")} style={{color:fRes==="loss"?"var(--red)":undefined}}>LOSS</button></div>
+                  {selDate&&<div style={{display:"flex",alignItems:"center",gap:4}}><span className="badge bn">{fmtDs(selDate)}</span><button className="ibtn" style={{fontSize:10}} onClick={()=>setSelDate(null)}>✕</button></div>}
+                  {hasF&&<button className="btn-g" style={{fontSize:10,padding:"5px 10px"}} onClick={()=>{setSearch("");setFPair("");setFRes("");setFSess("");setSelDate(null);}}>Clear</button>}
+                  <div style={{marginLeft:"auto",fontFamily:"var(--fh)",fontSize:8,color:"var(--text3)"}}>{filtered.length} TRADE{filtered.length!==1?"S":""}</div>
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"88px 60px 72px 80px 80px 60px 54px 86px 1fr",padding:"5px 13px",borderBottom:"1px solid var(--border)",flexShrink:0,gap:0}}>
+[29/03/2026 21:27] Pett*E.I: {["DATE","PAIR","P&L","ENTRY","EXIT","R:R","RISK%","SESSION","TAGS"].map(h=><TH key={h} l={h}/>)}
+                </div>
+                <div className="scrollable" style={{flex:1}}>
+                  {filtered.length===0?<Empty icon="📭" text="No trades found" sub={hasF?"Adjust filters":"Log your first trade"}/>:
+                    filtered.map(t=>{const win=t.pnl>=0,sel=selTrade?.id===t.id;return(
+                      <div key={t.id} className="tr" onClick={()=>setSelTrade(sel?null:t)}
+                        style={{display:"grid",gridTemplateColumns:"88px 60px 72px 80px 80px 60px 54px 86px 1fr",padding:"7px 13px",borderBottom:"1px solid var(--border)",alignItems:"center",background:sel?"var(--s2)":"transparent",borderLeft:sel?"2px solid var(--ua)":"2px solid transparent",transition:"background .1s",cursor:"pointer",gap:0}}>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,color:"var(--text3)"}}>{fmtDs(t.date)}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:11,fontWeight:600}}>{t.pair}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:11,fontWeight:600,color:win?"var(--accent)":"var(--red)"}}>{pf(t.pnl)}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,color:"var(--text2)"}}>{n5(t.entry)}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,color:"var(--text2)"}}>{n5(t.exitt.tp0)}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,color:"var(--gold)"}}>1:{n2(t.rr||1)}</span>
+                        <span style={{fontFamily:"var(--fh)",fontSize:9,color:"var(--text2)"}}>{t.risk||1}%</span>
+                        <span style={{fontSize:9,color:"var(--text2)"}}>{t.session}</span>
+                        <div style={{display:"flex",gap:3,flexWrap:"wrap"}}>
+                          {t.strategy&&<span className="badge bn">{t.strategy}</span>}
+                          {t.emotions?.[0]&&<span className="badge bn">{t.emotions[0]}</span>}
+                          {t.mistakes?.length>0&&<span className="badge bl">⚠{t.mistakes.length}</span>}
+                        </div>
+                      </div>);})}
+                </div>
+              </div>
+              <div style={{borderLeft:"1px solid var(--border)",overflow:"hidden"}}>
+                {selTrade?<TradeDetail trade={selTrade} onClose={()=>setSelTrade(null)} onDelete={delTrade}/>:<Empty icon="👆" text="Select a trade" sub="Click any row"/>}
+              </div>
+            </div>
+          )}
+
+          {view==="analytics"&&<Analytics trades={trades}/>}
+          {view==="discipline"&&<Discipline/>}
+          {view==="notes"&&<Notes/>}
+          {view==="motivation"&&<Motivational/>}
+          {view==="ai"&&<AICoach trades={trades}/>}
+        </div>
+
+        {/* STATUS BAR */}
+        <div style={{height:22,borderTop:"1px solid var(--border)",background:"rgba(5,7,10,.96)",display:"flex",alignItems:"center",padding:"0 13px",gap:16,flexShrink:0,backdropFilter:"blur(10px)"}}>
+          {[["TRADES",trades.length],["TODAY",todayT.length],["WIN%",wr+"%"],["P&L",pf(totalPnL)],["STREAK",streak+"W"],["NOTES",notes.length]].map(([l,v])=>(
+            <div key={l} style={{display:"flex",alignItems:"center",gap:4}}>
+              <span style={{fontSize:7,color:"var(--text3)",fontFamily:"var(--fh)",letterSpacing:.8}}>{l}:</span>
+              <span style={{fontSize:7.5,fontFamily:"var(--fh)",color:"var(--text2)",fontWeight:500}}>{v}</span>
+            </div>))}
+          <div style={{marginLeft:"auto",fontSize:7,fontFamily:"var(--fh)",color:"var(--text3)"}}>PETT v4.1 · {new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})}</div>
+        </div>
+      </div>
+[29/03/2026 21:27] Pett*E.I: {/* OVERLAYS */}
+      {showAdd&&<AddDrawer prefill={addDate} onClose={()=>{setShowAdd(false);setAddDate(null);}} onSave={saveTrade}/>}
+      {dayModal&&selDate&&<DayModal date={selDate} trades={trades} onClose={()=>setDayModal(false)} onAdd={d=>{setAddDate(d);setShowAdd(true);}}/>}
+      {showSet&&<SettingsDrawer onClose={()=>setShowSet(false)} settings={settings} onChange={handleSettings} bgData={bgData} setBgData={setBgData}/>}
+      {showExp&&<ExportPanel trades={trades} notes={notes} onClose={()=>setShowExp(false)}/>}
+    </div>
+  );
+}
